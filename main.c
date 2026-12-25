@@ -1,14 +1,14 @@
 #include <stdio.h>
 
 
-//Function 1
+//Input validation
 int is_valid_sample_count(int count, int capacity) {
     if (count < 0 || count > capacity) {
         return 0;
     }
     return 1;
 }
-//Function 2
+// Calculate the average; requires count > 0.
 double calculate_average(int sum, int count) {
     double avg = (double)sum / count;
     return avg;
