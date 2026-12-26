@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <assert.h>
 
 
 //Input validation
@@ -13,10 +14,24 @@ double calculate_average(int sum, int count) {
     double avg = (double)sum / count;
     return avg;
 }
+// Test valid and invalid sample counts.
+// Test integer and fractional averages.
+void run_tests(void) {
+    assert(is_valid_sample_count(-1, 5) == 0);
+    assert(is_valid_sample_count(0, 5) == 1);
+    assert(is_valid_sample_count(1, 5) == 1);
+    assert(is_valid_sample_count(5, 5) == 1);
+    assert(is_valid_sample_count(6, 5) == 0);
+    assert(calculate_average(10, 2) == 5.0);
+    assert(calculate_average(72, 1) == 72.0);
+    assert(calculate_average(7, 2) == 3.5);
+    printf("All tests passed!\n");
+}
 
 //Main Function
 int main(void) {
     printf("Sensor system started!\n");
+    run_tests();
     int heart_rate[5] = {72, 75, 71, 80, 78};
     int sample_count = 0, sum = 0;
     int samples_to_process = 5;
