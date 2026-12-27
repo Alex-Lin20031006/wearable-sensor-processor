@@ -9,11 +9,19 @@ int is_valid_sample_count(int count, int capacity) {
     }
     return 1;
 }
+
 // Calculate the average; requires count > 0.
 double calculate_average(int sum, int count) {
     double avg = (double)sum / count;
     return avg;
 }
+
+// Update the running sum and sample count.
+void add_sample(int value, int *sum, int *count) {
+    *sum += value;
+    *count += 1;
+}
+
 // Test valid and invalid sample counts.
 // Test integer and fractional averages.
 void run_tests(void) {
@@ -25,6 +33,17 @@ void run_tests(void) {
     assert(calculate_average(10, 2) == 5.0);
     assert(calculate_average(72, 1) == 72.0);
     assert(calculate_average(7, 2) == 3.5);
+    // Test cumulative sample updates.
+    int sum = 0;
+    int count = 0;
+
+    add_sample(72, &sum, &count);
+    assert(sum == 72);
+    assert(count == 1);
+
+    add_sample(75, &sum, &count);
+    assert(sum == 147);
+    assert(count == 2);
     printf("All tests passed!\n");
 }
 
@@ -43,10 +62,9 @@ int main(void) {
         return 1;
     }
 
-    for(int i=0;i < samples_to_process;i++){
-        sample_count = sample_count+1;
+    for (int i = 0; i < samples_to_process; i++) {
+        add_sample(heart_rate[i], &sum, &sample_count);
         printf("Sample %d: %d bpm\n", sample_count, heart_rate[i]);
-        sum+= heart_rate[i];
     }
 
 
