@@ -3,4 +3,4 @@ project(sensor_processor C)
 
 set(CMAKE_C_STANDARD 17)
 
-add_executable(sensor_processor main.c)
+add_executable(sensor_processor main.c ring_buffer.c)

@@ -1,14 +1,7 @@
 #include <stdio.h>
 #include <assert.h>
-#define BUFFER_CAPACITY 10
+#include "ring_buffer.h"
 
-
-typedef struct {
-    int data[BUFFER_CAPACITY];
-    int write_index;
-    int count;
-    int sum;
-} RingBuffer;
 
 //Input validation
 int is_valid_sample_count(int count, int capacity) {
@@ -30,17 +23,7 @@ void add_sample(int value, int *sum, int *count) {
     *count += 1;
 }
 
-void ring_buffer_push(RingBuffer *buffer, int value) {
-    if (buffer->count == BUFFER_CAPACITY) {
-        buffer->sum -= buffer->data[buffer->write_index];
-    } else {
-        buffer->count += 1;
-    }
 
-    buffer->data[buffer->write_index] = value;
-    buffer->sum += value;
-    buffer->write_index = (buffer->write_index + 1) % BUFFER_CAPACITY;
-}
 
 // Test valid and invalid sample counts.
 // Test integer and fractional averages.
