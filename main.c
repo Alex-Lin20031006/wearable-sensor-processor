@@ -1,6 +1,14 @@
 #include <stdio.h>
 #include <assert.h>
+#define BUFFER_CAPACITY 10
 
+
+typedef struct {
+    int data[BUFFER_CAPACITY];
+    int write_index;
+    int count;
+    int sum;
+} RingBuffer;
 
 //Input validation
 int is_valid_sample_count(int count, int capacity) {
@@ -22,6 +30,18 @@ void add_sample(int value, int *sum, int *count) {
     *count += 1;
 }
 
+void ring_buffer_push(RingBuffer *buffer, int value) {
+    if (buffer->count == BUFFER_CAPACITY) {
+        buffer->sum -= buffer->data[buffer->write_index];
+    } else {
+        buffer->count += 1;
+    }
+
+    buffer->data[buffer->write_index] = value;
+    buffer->sum += value;
+    buffer->write_index = (buffer->write_index + 1) % BUFFER_CAPACITY;
+}
+
 // Test valid and invalid sample counts.
 // Test integer and fractional averages.
 void run_tests(void) {
@@ -36,14 +56,36 @@ void run_tests(void) {
     // Test cumulative sample updates.
     int sum = 0;
     int count = 0;
-
     add_sample(72, &sum, &count);
     assert(sum == 72);
     assert(count == 1);
-
     add_sample(75, &sum, &count);
     assert(sum == 147);
     assert(count == 2);
+    // Test ring buffer initialization and first insertion.
+    RingBuffer buffer = {0};
+    assert(buffer.count == 0);
+    assert(buffer.sum == 0);
+    assert(buffer.write_index == 0);
+
+    ring_buffer_push(&buffer, 72);
+    assert(buffer.data[0] == 72);
+    assert(buffer.count == 1);
+    assert(buffer.sum == 72);
+    assert(buffer.write_index == 1);
+    // Fill the remaining nine slots.
+    for (int v = 73; v <= 81; v++) {
+        ring_buffer_push(&buffer, v);
+    }
+    assert(buffer.count == 10);
+    assert(buffer.write_index == 0);
+    assert(buffer.sum == 765);
+    ring_buffer_push(&buffer, 82);
+    assert(buffer.data[0] == 82);
+    assert(buffer.count == 10);
+    assert(buffer.write_index == 1);
+    assert(buffer.sum == 775);
+    assert(calculate_average(buffer.sum, buffer.count) == 77.5);
     printf("All tests passed!\n");
 }
 
@@ -51,10 +93,9 @@ void run_tests(void) {
 int main(void) {
     printf("Sensor system started!\n");
     run_tests();
-    int heart_rate[5] = {72, 75, 71, 80, 78};
-    int sample_count = 0, sum = 0;
-    int samples_to_process = 5;
-
+    int heart_rate[] = {72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83};
+    RingBuffer buffer = {0};
+    int samples_to_process = 12;
     //Guard Clause
     int capacity = sizeof(heart_rate) / sizeof(heart_rate[0]);
     if (is_valid_sample_count(samples_to_process, capacity) == 0) {
@@ -63,15 +104,16 @@ int main(void) {
     }
 
     for (int i = 0; i < samples_to_process; i++) {
-        add_sample(heart_rate[i], &sum, &sample_count);
-        printf("Sample %d: %d bpm\n", sample_count, heart_rate[i]);
+        ring_buffer_push(&buffer, heart_rate[i]);
+        double avg = calculate_average(buffer.sum, buffer.count);
+        printf("Sample %d: %d bpm | Moving average: %.1f bpm\n", i + 1, heart_rate[i], avg);
     }
 
 
-    if (sample_count > 0) {
-        double avg = calculate_average(sum, sample_count);
-        printf("Total Samples: %d\n", sample_count);
-        printf("\nTotal: %d\nAverage: %.1f bpm\n", sum, avg);
+    if (buffer.count > 0) {
+        double avg = calculate_average(buffer.sum, buffer.count);
+        printf("Stored Samples: %d\n", buffer.count);
+        printf("\nStored Total: %d\nStored Average: %.1f bpm\n", buffer.sum, avg);
     }
     else printf("No samples collected.");
 
