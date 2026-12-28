@@ -24,7 +24,7 @@ flowchart LR
     E --> F[Console output]
 ```
 
-`RingBuffer` stores a ten-element array, a write index, a count, and a running sum. When full, the implementation subtracts the sample being overwritten, adds the replacement, and advances the index modulo 10. When not full, the count grows. The mean uses floating-point division. The caller must ensure `count > 0` before calling `calculate_average`; the demo calculates the mean only after a valid insertion.
+`RingBuffer` stores a ten-element array, a write index, a count, and a running sum. When full, the implementation subtracts the sample being overwritten, adds the replacement, and advances the index modulo 10. When not full, the count grows. The mean uses floating-point division. The API documents that the caller must ensure `count > 0` before calling `calculate_average`; the demo calculates the mean only after a valid insertion.
 
 ## Build and run
 
@@ -67,7 +67,7 @@ Both executables were independently compiled with strict C17 warnings and run ag
 | Sample-count validation | Negative, zero, valid, capacity, above capacity |
 | Mean | Single sample, integer result, fractional result |
 | Utility accumulator | Sum and count updates |
-| Ring buffer | Empty initialization, first insert, full buffer, index wrap and overwrite |
+| Ring buffer | Empty initialization, first insert, full buffer, index wrap and two consecutive overwrites |
 
 ## Source layout
 
