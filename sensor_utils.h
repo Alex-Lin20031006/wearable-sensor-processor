@@ -12,3 +12,4 @@ double calculate_average(int sum, int count);
 void add_sample(int value, int *sum, int *count);
 
 #endif
+int parse_heart_rate(const char *input, int *bpm);

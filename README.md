@@ -1,34 +1,39 @@
 # Wearable Sensor Data Processor
 
-**C17 · Embedded data structures · Host simulation · Automated testing**
+**C17 · Embedded data structures · Interactive host simulation · Automated testing**
 
-A small firmware-oriented project that processes simulated heart-rate readings and calculates a ten-sample moving average. It models the bounded memory and constant-time update behavior useful in wearable-device firmware, without requiring hardware.
+A firmware-oriented C project that continuously accepts simulated heart-rate readings from the console and calculates a rolling average over the latest 10 valid samples. It models bounded storage, input validation, and constant-time data processing without requiring physical hardware.
 
-**Status:** Working host simulation with tests. No physical sensor, microcontroller, medical validation, interrupt-driven acquisition or real-time scheduling is implemented.
+## What I implemented
 
-## What I built
+- Fixed-capacity ring buffer with automatic replacement of the oldest sample.
+- O(1) insertion and moving-average calculation using a running sum.
+- Continuous console input with a validated integer range of 1–250 bpm (a project-defined range, not a clinical standard).
+- Rejection of malformed, out-of-range, overflowing and overlong text input.
+- A quit command (`q`) and final statistics for stored samples.
+- Modular implementation and assertion-based unit tests registered with CTest.
 
-- A fixed-capacity ring buffer that retains the latest 10 readings, overwriting the oldest when full.
-- A running sum: adding a sample and calculating the rolling mean are both **O(1)** in the number of samples; buffer storage is fixed at ten integer readings.
-- Modular C code separating the simulation, ring buffer and validation/average utilities.
-- An assertion-based test executable registered with CTest.
-
-## Design
+## Data flow
 
 ```mermaid
-flowchart LR
-    A[Predefined BPM samples] --> B[Validate requested count]
-    B --> C[Push into fixed-size ring buffer]
-    C --> D[Update running sum and count]
-    D --> E[Compute mean for nonempty buffer]
-    E --> F[Console output]
+flowchart TD
+    A[Read input line] --> B{Complete line?}
+    B -->|No| C[Discard remainder and reject]
+    C --> A
+    B -->|Yes| D{Quit command?}
+    D -->|Yes| H[Final statistics]
+    D -->|No| E{Valid heart rate?}
+    E -->|No| F[Reject input]
+    F --> A
+    E -->|Yes| G[Update ring buffer and moving average]
+    G --> A
 ```
 
-`RingBuffer` stores a ten-element array, a write index, a count, and a running sum. When full, the implementation subtracts the sample being overwritten, adds the replacement, and advances the index modulo 10. When not full, the count grows. The mean uses floating-point division. The API documents that the caller must ensure `count > 0` before calling `calculate_average`; the demo calculates the mean only after a valid insertion.
+The buffer maintains a write index, sample count, and running sum. When full, it subtracts the oldest sample before adding its replacement. Invalid inputs do not modify the buffer.
 
 ## Build and run
 
-Requires a C17-compatible compiler and CMake 3.25 or newer (macOS/Linux shown).
+Requires a C17-compatible compiler and CMake 3.25 or newer.
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
@@ -37,51 +42,50 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Open the repository in CLion to run the `sensor_processor` and `sensor_tests` targets. A direct-compiler alternative on macOS/Linux:
+Alternatively, open the project in CLion. Run `sensor_processor` for the interactive simulation or `All CTest` for registered tests.
 
-```bash
-cc -std=c17 -Wall -Wextra -Wpedantic -Werror main.c ring_buffer.c sensor_utils.c -o /tmp/sensor_processor
-/tmp/sensor_processor
-cc -std=c17 -Wall -Wextra -Wpedantic -Werror test_sensor.c ring_buffer.c sensor_utils.c -o /tmp/sensor_tests
-/tmp/sensor_tests
-```
-
-## Example output and validation
-
-The simulation processes 12 samples (72–83 bpm); only the most recent ten (74–83) remain.
+## Example
 
 ```text
-Sample 10: 81 bpm | Moving average: 76.5 bpm
-Sample 11: 82 bpm | Moving average: 77.5 bpm
-Sample 12: 83 bpm | Moving average: 78.5 bpm
-Stored Samples: 10
+Sensor system started!
+Enter heart rate (or q to quit): 78
+Sample: 78 bpm | Moving average: 78.0 bpm
+Enter heart rate (or q to quit): abc
+Invalid heart rate.
+Enter heart rate (or q to quit): 90
+Sample: 90 bpm | Moving average: 84.0 bpm
+Enter heart rate (or q to quit): q
+Stored Samples: 2
 
-Stored Total: 785
-Stored Average: 78.5 bpm
+Stored Total: 168
+Stored Average: 84.0 bpm
 ```
 
-Both executables were independently compiled with strict C17 warnings and run against the checked-in source. The demo produced the output above; the test executable printed `All tests passed!`. CTest also registers one test command, `sensor_tests` (CMake was not available in the independent recheck environment).
+## Verification
 
-| Test area | Covered |
+| Test | Expected result |
 | --- | --- |
-| Sample-count validation | Negative, zero, valid, capacity, above capacity |
-| Mean | Single sample, integer result, fractional result |
-| Utility accumulator | Sum and count updates |
-| Ring buffer | Empty initialization, first insert, full buffer, index wrap and two consecutive overwrites |
+| 78, abc, 90, q | 2 stored samples, sum 168, mean 84.0 |
+| Samples 72 through 83, then q | Latest 10 retained, sum 785, mean 78.5 |
+| Overlong numeric prefix followed by invalid text | Entire line rejected; no partial sample stored |
+| No valid samples | No division by zero |
+| Parser unit tests | Valid and invalid inputs, boundaries, overflow and null pointers |
+| Ring buffer unit tests | Initialization, insertion, capacity and wraparound |
+
+Interactive cases were exercised in CLion during development. The registered CTest test executable also passed.
 
 ## Source layout
 
 | File | Purpose |
 | --- | --- |
-| [main.c](main.c) | Fixed-input sensor simulation and console output |
-| [ring_buffer.h](ring_buffer.h), [ring_buffer.c](ring_buffer.c) | Bounded buffer structure and O(1) update |
-| [sensor_utils.h](sensor_utils.h), [sensor_utils.c](sensor_utils.c) | Sample count, average, accumulator utilities |
-| [test_sensor.c](test_sensor.c) | Self-checking assertions |
-| [CMakeLists.txt](CMakeLists.txt) | Two build targets and CTest registration |
+| `main.c` | Interactive acquisition, validation workflow and reporting |
+| `ring_buffer.h`, `ring_buffer.c` | Fixed-capacity buffer and running sum |
+| `sensor_utils.h`, `sensor_utils.c` | Parsing and numerical utilities |
+| `test_sensor.c` | Assertion-based unit tests |
+| `CMakeLists.txt` | Build targets and CTest registration |
 
-## Next steps
+## Limitations and next steps
 
-- Accept and validate streamed input rather than hard-coded samples.
-- Define valid measurement ranges and handle arithmetic overflow, empty-buffer queries, and invalid pointers explicitly.
-- Add multi-wrap and randomized reference-model checks.
-- Integrate actual sensor hardware only after host behavior is independently validated; measure timing and power on the target device.
+This is a host-side simulation using text input, not a physical wearable or a medical device. No physiological measurement, real-time scheduling, hardware integration or medical validation has been performed.
+
+Next: automate interactive regression tests, add randomized reference-model checks, and integrate a real sensor with documented timing, communication and power measurements.

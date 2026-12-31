@@ -1,30 +1,54 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include <errno.h>
+#include <string.h>
 
 #include "ring_buffer.h"
 #include "sensor_utils.h"
 
 int main(void) {
     printf("Sensor system started!\n");
-
-    // Simulated sensor readings; no physical heart-rate sensor is connected.
-    int heart_rate[] = {72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83};
+    //
     RingBuffer buffer = {0};
-    int samples_to_process = 12;
-    int capacity = sizeof(heart_rate) / sizeof(heart_rate[0]);
+    char input[32];
+    while (1) {
+        printf("Enter heart rate (or q to quit): ");
+        if (fgets(input, sizeof(input), stdin) == NULL) {
+            break;
+        }
 
-    // Reject a count outside the source array before accessing any samples.
-    if (!is_valid_sample_count(samples_to_process, capacity)) {
-        printf("Invalid sample count.\n");
+        if (strcmp(input, "q\n") == 0 || strcmp(input, "q") == 0) {
+            break;
+        }
+
+        if (strchr(input, '\n') == NULL && !feof(stdin)) {
+            int ch;
+            while ((ch = getchar()) != '\n' && ch != EOF) {
+                // Discard the rest of the input line.
+            }
+            printf("\nInput too long.\n");
+            continue;
+        }
+
+        int bpm = 0;
+        int result = parse_heart_rate(input, &bpm);
+
+        if (result == 0) {
+            printf("Invalid heart rate.\n");
+            continue;
+        }
+
+        // Simulated sensor readings; no physical heart-rate sensor is connected.
+        ring_buffer_push(&buffer, bpm);
+        double avg = calculate_average(buffer.sum, buffer.count);
+        printf("Sample: %d bpm | Moving average: %.1f bpm\n", bpm, avg);
+    }
+
+    if (ferror(stdin)) {
+        fprintf(stderr, "Input read error.\n");
         return 1;
     }
-
-    for (int i = 0; i < samples_to_process; i++) {
-        ring_buffer_push(&buffer, heart_rate[i]);
-        // The push ensures a nonempty buffer before calculating the average.
-        double avg = calculate_average(buffer.sum, buffer.count);
-        printf("Sample %d: %d bpm | Moving average: %.1f bpm\n", i + 1, heart_rate[i], avg);
-    }
-
+    //
     if (buffer.count > 0) {
         double avg = calculate_average(buffer.sum, buffer.count);
         printf("Stored Samples: %d\n", buffer.count);
@@ -32,6 +56,5 @@ int main(void) {
     } else {
         printf("No samples collected.");
     }
-
     return 0;
 }

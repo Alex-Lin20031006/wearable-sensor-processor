@@ -69,6 +69,72 @@ static void test_ring_buffer(void) {
     for (int i = 2; i < BUFFER_CAPACITY; i++) {
         assert(buffer.data[i] == 72 + i);
     }
+    ring_buffer_push(&buffer, 90);
+    ring_buffer_push(&buffer, 65);
+    assert(buffer.data[3] == 65);
+    assert(buffer.count == 10);
+    assert(buffer.write_index == 4);
+    assert(buffer.sum == 791);
+}
+
+static void test_multiple_wraparounds(void) {
+    RingBuffer buffer = {0};
+
+    for (int i = 1; i <= 35; i++) {
+        ring_buffer_push(&buffer, i);
+    }
+    assert(buffer.count == 10);
+    assert(buffer.write_index == 5);
+    assert(buffer.sum == 305);
+}
+
+static void test_parse_heart_rate(void) {
+    //test 1
+    int bpm = 50;
+    int result = parse_heart_rate("78\n", &bpm);
+    assert(result == 1);
+    assert(bpm == 78);
+    //test 2
+    bpm = 50;
+    result = parse_heart_rate("78abc\n", &bpm);
+    assert(result == 0);
+    assert(bpm == 50);
+    //Boundary Value Test 1
+    bpm = 50;
+    result = parse_heart_rate("0\n", &bpm);
+    assert(result == 0);
+    assert(bpm == 50);
+    //Boundary Value Test 2
+    bpm = 50;
+    result = parse_heart_rate("1\n", &bpm);
+    assert(result == 1);
+    assert(bpm == 1);
+    //Boundary Value Test 3
+    bpm = 50;
+    result = parse_heart_rate("250\n", &bpm);
+    assert(result == 1);
+    assert(bpm == 250);
+    //Boundary Value Test 4
+    bpm = 50;
+    result = parse_heart_rate("251\n", &bpm);
+    assert(result == 0);
+    assert(bpm == 50);
+
+    bpm = 50;
+    result = parse_heart_rate("abc\n", &bpm);
+    assert(result == 0);
+    assert(bpm == 50);
+    //Integer Overflow
+    bpm = 50;
+    result = parse_heart_rate("9999999999999999999999\n", &bpm);
+    assert(result == 0);
+    assert(bpm == 50);
+
+    result = parse_heart_rate(NULL, &bpm);
+    assert(result == 0);
+    assert(bpm == 50);
+    result = parse_heart_rate("78", NULL);
+    assert(result == 0);
 }
 
 int main(void) {
@@ -76,6 +142,8 @@ int main(void) {
     test_average();
     test_add_sample();
     test_ring_buffer();
+    test_multiple_wraparounds();
+    test_parse_heart_rate();
     printf("All tests passed!\n");
     return 0;
 }
